@@ -10,3 +10,7 @@ Version 1.0.2 (11-12-2026)
 - .remove_delimiter() => .remove()
 - .set_delimiter() => .set()
 - Added the ability to discard the tail with DISCARD_TAIL
+
+Version 1.0.3 (12-15-2026)
+- Added syntax error detection for missing delimiters.
+

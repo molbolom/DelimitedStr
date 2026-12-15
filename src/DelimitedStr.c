@@ -319,7 +319,11 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *str)
 	if (s == NULL)
 		return(NULL);
 
-	str2list(delms, s);
+    char * split = str2list(delms, s);
+	if(split) {
+        PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters at \"%s\"\n", split);
+        return(NULL);
+    }
 
 	PyObject *newlist = PyList_New(tmplist.c);
 
@@ -343,12 +347,12 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *str)
  *	str2list(delimited list, string)
  */
 
-static void str2list(struct STRING_DELIMITERS *d, const char *str)
+static char * str2list(struct STRING_DELIMITERS *d, const char *str)
 {
 	tmplist.c = 0;
 
 	if ((str == NULL) || (*str == 0))
-		return;
+		return(NULL);
 
 
 	const char *head = NULL;
@@ -385,8 +389,11 @@ static void str2list(struct STRING_DELIMITERS *d, const char *str)
 				} else 
 					tail = strstr(str+d->item[x].headlen, d->item[x].tail); 
 
-				if (tail == NULL)						// if tail == NULL, read normal string. 
+				if (tail == NULL) 						// if tail == NULL, read normal string. 
+                {
+                    return(str);
 					break;
+                }
 
 														/* If the delimiter can nest, read til
 														 * the end of the nests.
@@ -493,7 +500,7 @@ static void str2list(struct STRING_DELIMITERS *d, const char *str)
 			if (resize != 0) 
 			{
 				tmplist.c = 0;
-				return;
+				return(NULL);
 			}
 		}
 
@@ -503,6 +510,7 @@ static void str2list(struct STRING_DELIMITERS *d, const char *str)
 		head = NULL;
 		tail = NULL;
 	}
+    return(NULL);
 
 }
 

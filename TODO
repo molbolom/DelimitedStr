@@ -8,16 +8,4 @@ completed: No tail then read to end of string.
 
 
 maybe:
-           possible flags for future use.
-
-           CRITICAL_DELIMITERS
-           CRITICAL_HEAD
-           CRITICAL_TAIL         To ensure that the delimiters MUST exist. This 
-                                would allow me to set a python error trap.
-           DISCARD_HEAD
-           DISCARD_TAIL          These would allow for certain parts of the
-                                delimiters to be discarded for quick checks
-                                in a program.
-
-
 
