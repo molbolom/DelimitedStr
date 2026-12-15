@@ -392,7 +392,6 @@ static char * str2list(struct STRING_DELIMITERS *d, const char *str)
 				if (tail == NULL) 						// if tail == NULL, read normal string. 
                 {
                     return(str);
-					break;
                 }
 
 														/* If the delimiter can nest, read til
@@ -419,8 +418,7 @@ static char * str2list(struct STRING_DELIMITERS *d, const char *str)
 															 */
 						if (nesttail == NULL)
 						{
-							tail = NULL;
-							break;
+                            return(str);
 						}
 					}
 
