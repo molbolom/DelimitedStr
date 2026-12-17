@@ -11,10 +11,10 @@
 // 										User defined flags. 
 
 #define KEEP_DELIMITERS               0b00000000
-#define DISCARD_DELIMITERS            0b00000001
-#define DISCARD_STRING                0b00000010
-#define DISCARD_TAIL			      0b00000100 
-#define DELIMITER_WITH_STRING         0b00001000 
+#define DISCARD_DELIMITERS            0b00000011
+#define DISCARD_TAIL                  0b00000001
+#define DISCARD_HEAD                  0b00000010
+#define DISCARD_STRING                0b00000100
 
 // 										Initialization flags.
 
@@ -23,7 +23,7 @@
 #define HAS_DISCARD_DELIMITERS(x)    ((x) & DISCARD_DELIMITERS)
 #define HAS_DISCARD_STRING(x)        ((x) & DISCARD_STRING)
 #define HAS_DISCARD_TAIL(x)          ((x) & DISCARD_TAIL)
-#define HAS_DELIMITER_WITH_STRING(x) ((x) & DELIMITER_WITH_STRING)
+#define HAS_DISCARD_HEAD(x)          ((x) & DISCARD_HEAD)
 #define HAS_KEEP_DELIMITERS(x)       (!((x) & 0xff))
 
 #define CAN_NEST(x)            (!((x) & DELIMITER_NO_NEST))
@@ -52,8 +52,5 @@ struct TEMP_LIST {
 
 	struct STRING_LIST *item;
 };
-
-
-static char * str2list(struct STRING_DELIMITERS *, const char *);
 
 static void clean_str2list(void);

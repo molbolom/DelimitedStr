@@ -14,3 +14,9 @@ Version 1.0.2 (11-12-2026)
 Version 1.0.3 (12-15-2026)
 - Added syntax error detection for missing delimiters.
 
+Version 1.1.0 (12-16-2026)
+- Major changes in this version.
+- Removed DELIMITER_WITH_STRING flag.
+- Combined both DelimitedStr_split with str2list.
+- Added a default argument 'end' to DelimitedStr.split()
+

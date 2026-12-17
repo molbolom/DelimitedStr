@@ -306,211 +306,209 @@ static int resize_tmplist(int l)
  *
  */
 
-static PyObject *DelimitedStr_split(PyObject *self, PyObject *str)
+
+static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kwds)
 {
+    static char *kwlist[] = {"str", "end", NULL};
 
-	if (!PyUnicode_Check(str)) {
-		PyErr_SetString(PyExc_TypeError, "split() needs a string.");
-		return(NULL);
-	}
+    PyObject *pstr = NULL;      // Python string
+    PyObject *pend = NULL;      // Python end
 
-	struct STRING_DELIMITERS *delms = &((DelimitedStrObject *)self)->delms;
-	const char *s = PyUnicode_AsUTF8(str);
-	if (s == NULL)
-		return(NULL);
-
-    char * split = str2list(delms, s);
-	if(split) {
-        PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters at \"%s\"\n", split);
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|O", kwlist, &pstr, &pend)) {
         return(NULL);
     }
 
-	PyObject *newlist = PyList_New(tmplist.c);
+    if (!PyUnicode_Check(pstr)) {
+        PyErr_SetString(PyExc_TypeError, "split() needs a string.");
+        return(NULL);
+    }
 
-	int x;
+    struct STRING_DELIMITERS *delms = &((DelimitedStrObject *)self)->delms;
+    const char *spacer;
+    Py_ssize_t spacerlen = 0;
 
-	for(x=0;x<tmplist.c;x++) {
-		PyObject *obj = PyUnicode_FromStringAndSize(tmplist.item[x].head, tmplist.item[x].tail - tmplist.item[x].head);
+    if ((pend != NULL) && (pend != Py_None)) {
+        if (!PyUnicode_Check(pend)) {
+            PyErr_SetString(PyExc_TypeError, "'end' must be a string.");
+            return(NULL);
+        }
 
-		PyList_SET_ITEM(newlist, x, obj);
-		
-	}
+        spacer = PyUnicode_AsUTF8AndSize(pend, &spacerlen);
 
-	return(newlist);
+        if (spacer == NULL) {
+            return(NULL);
+        }
+    }
 
-}
+    const char *str = PyUnicode_AsUTF8(pstr);
 
-/*
- * The main split function separate from the python code.
- *
- *
- *	str2list(delimited list, string)
- */
+    if (str == NULL) {
+        return(NULL);
+    }
 
-static char * str2list(struct STRING_DELIMITERS *d, const char *str)
-{
-	tmplist.c = 0;
+    if ((spacer == NULL) && (*spacer == 0x20)) {
+        spacerlen = 0;
+    }
 
-	if ((str == NULL) || (*str == 0))
-		return(NULL);
+    /*
+     *
+     *    Start of str2list code.
+     *
+     */
 
 
-	const char *head = NULL;
-	const char *tail = NULL;
+    tmplist.c = 0;
 
-	int x;
+    if ((str == NULL) || (*str == 0))
+        return(PyList_New(0));
 
-	while (*str != 0)
-	{
-		if (head == NULL) {								// Start reading of the string and trim spaces.
-			if (*str == 0x20) {
-				str++;
-				continue;
-			}
-			head = str;
-		}
+    const char *head = NULL;
+    const char *tail = NULL;
+    int x;
 
-		for (x=0;x<d->len;x++)							// Test for delimters.
-		{
-														/* If an empty space or if the first character of 
-														 * str != delimiter head, continue to the next 
-														 * delimiter 
-														 */
-			if ((d->item[x].head == NULL) || (*str != d->item[x].head[0]))
-				continue;
+    while (*str != 0)
+    {
+        if (head == NULL) {
+            while (*str == 0x20) str++;
+            head = str;
+        }
 
-														/* Test if the string contains the delimiter head.
-														 */
-			if (strncmp(str, d->item[x].head, d->item[x].headlen) == 0)
-			{
-				if (d->item[x].tail == NULL)			// if tail == NULL read to end of string.
-				{
-					tail = strchr(str, '\0');
-				} else 
-					tail = strstr(str+d->item[x].headlen, d->item[x].tail); 
+        for (x=0;x<delms->len;x++) {
+            if ((delms->item[x].head == NULL) || (*str != delms->item[x].head[0]))     // Skip to next delms.
+                continue;
 
-				if (tail == NULL) 						// if tail == NULL, read normal string. 
+            /***************
+             *          Head was found.
+             */
+
+            if (strncmp(str, delms->item[x].head, delms->item[x].headlen) == 0)
+            {
+                if (delms->item[x].tail== NULL) {       // All flags are ignored.
+                    if (head < str) {                   // No tailless delimiters can be part of string. 
+                        tail = str;
+                        break;
+                    }
+                    tail = strchr(str, '\0');
+                    str = tail;
+                    break;
+                } else {
+                    tail = strstr(str+delms->item[x].headlen, delms->item[x].tail);
+                }
+           
+                if (tail == NULL) {
+                    PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters at \"%s\"\n", str);
+                    return(NULL);
+                }
+                if (head < str) {       // No delimiters with strings.
+                    tail = str;
+                    break;
+                }
+                str += delms->item[x].headlen;                              //  Move to next read.
+
+                if (CAN_NEST(delms->item[x].flags))
                 {
-                    return(str);
+                    const char *nesthead = str;
+                    const char *nesttail = tail;
+
+                    while(1) {
+
+                        nesthead = strstr(nesthead+delms->item[x].headlen, delms->item[x].head);
+
+                        if ((nesthead ==NULL) || (nesthead > nesttail))
+                        {
+                            tail = nesttail;
+                            break;
+                        }
+                        nesttail = strstr(nesttail+delms->item[x].taillen, delms->item[x].tail);
+
+                        if (nesttail == NULL) {
+                            PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters at \"%s\"\n", str);
+                            return(NULL);
+                        }
+                    }
                 }
 
-														/* If the delimiter can nest, read til
-														 * the end of the nests.
-														 */
-				if (CAN_NEST(d->item[x].flags)) 
-				{
-					const char *nesthead = str;
-					const char *nesttail = tail;
-					while(1) 
-					{
-						nesthead = strstr(nesthead+d->item[x].headlen, d->item[x].head);
-														// If head excedes tail, break.
-						if ((nesthead == NULL) || (nesthead > nesttail))
-						{
-							tail = nesttail;
-							break;
-						}
-						nesttail = strstr(nesttail+d->item[x].taillen, d->item[x].tail);
+                str = tail + delms->item[x].taillen;
 
-															/* Broken nest so read as a normal string.
-															 * This will return with the broken delimiter
-															 * on the first string.
-															 */
-						if (nesttail == NULL)
-						{
-                            return(str);
-						}
-					}
+                if (HAS_DISCARD_HEAD(delms->item[x].flags)) {
+                    head = head + delms->item[x].headlen;        
+                }
+                if (!HAS_DISCARD_TAIL(delms->item[x].flags)) {
+                    tail = str; 
+                }
+                if (HAS_DISCARD_STRING(delms->item[x].flags)) {
+                    if((delms->item[x].flags & 3) > 0) {
+                        PyErr_SetString(PyExc_ValueError, "Error in flags. DISCARD_STRING cannot be used with DISCARD_DELIMITERS.");
+                        return(NULL);
+                    }
+                    head = NULL;
+                    tail = NULL;
+                }
+                
+                break;
+            }
 
-				}
-				
-				if (tail == NULL)							// It's now a normal string.
-					break;
 
-				if (head == tail)
-				{
-					str = tail+1;
-					tail = NULL;
-					head = NULL;
-					break;
-				}
+        }
+        if (head == NULL) {
+            continue;
+        }
+        if (tail == NULL) {
+            str++;
+            if (*str == 0) {
+                tail = str;
+            } else if (spacerlen > 0) {
+                if (strncmp(str, spacer, spacerlen) == 0) {
+                    tail = str;
+                    str+=spacerlen;
+                } else {
+                    continue;
+                }
+            } else {
+                if (*str == 0x20) {
+                    tail = str;
+                    str++;
+                } else {
+                    continue;
+                }
+            }
 
-															/* If defined, a delimiter can be a part of
-															 * the string. So add that here.
-															 */
-				if (HAS_DELIMITER_WITH_STRING(d->item[x].flags))
-				{
-					if (head < str)
-					{
-						tail = tail + d->item[x].taillen;
-						str = tail;
-					} else {								// However, if it's not with a string, then
-						tail = NULL;						// skip it and start reading the next delimiter.
-						continue;
-					}
-					break;
+        }
 
-				}
+        if (tmplist.c >=tmplist.len)
+        {
+            int resize = resize_tmplist(8);
+            if (resize != 0)
+            {
+                return(PyErr_NoMemory());
+            }
+        }
 
-				if (head < str)								// if head < str, the delimiter doesn't belong with
-				{											// the string.
-					tail = str;
-															/* Discard the delimiters */
-				} else if (HAS_DISCARD_DELIMITERS(d->item[x].flags))
-				{
-					head = head + d->item[x].headlen;
-					str = tail + d->item[x].taillen;
-															/* Discard the string. */
-				} else if (HAS_DISCARD_STRING(d->item[x].flags))
-				{
-					str = tail + d->item[x].taillen;
-					head = NULL;
-					tail = NULL;
-															/* Keep the delimiters */
-				} else if (HAS_KEEP_DELIMITERS(d->item[x].flags))
-				{
-					tail = tail + d->item[x].taillen;
-					str = tail;
-				} else if (HAS_DISCARD_TAIL(d->item[x].flags))
-				{
-					str = tail +d->item[x].taillen;
-				}
+        tmplist.item[tmplist.c].head = head;
+        tmplist.item[tmplist.c].tail = tail;
+        tmplist.c++;
+        head = NULL;
+        tail = NULL;
+    }
 
-				break;
-				
-			}
-		}
+    PyObject *plist = PyList_New(tmplist.c);
 
-		if (head == tail)									// Don't write empty strings.
-			continue;
+    for (x=0;x<tmplist.c;x++) {
+        PyObject *obj = PyUnicode_FromStringAndSize(tmplist.item[x].head, tmplist.item[x].tail - tmplist.item[x].head);
 
-		if (tail == NULL)									// Check for a normal string,
-		{													// and increase str to next character.
-			str++;
-			if ((*str != 0x20) && (*str != 0))
-				continue;
-			tail = str;
-		}
+        PyList_SET_ITEM(plist, x, obj);
+    }
 
-		if (tmplist.c >= tmplist.len)
-		{
-			int resize = resize_tmplist(8);
-			if (resize != 0) 
-			{
-				tmplist.c = 0;
-				return(NULL);
-			}
-		}
-
-		tmplist.item[tmplist.c].head = head;
-		tmplist.item[tmplist.c].tail = tail;
-		tmplist.c++;
-		head = NULL;
-		tail = NULL;
-	}
-    return(NULL);
+    return(plist);
 
 }
+    /*
+     *
+     *
+     *
+     */
+
+
 
 /*	The python instance deallocation routine. 
  *
@@ -545,7 +543,7 @@ static PyMethodDef DelimitedStr_methods[] = {
 	{"get",           DelimitedStr_get, METH_O, DELIMITEDSTR_GET_DOC},
 	{"len",           DelimitedStr_len, METH_NOARGS, DELIMITEDSTR_LEN_DOC},
 	{"remove", DelimitedStr_remove_delimiter, METH_O, DELIMITEDSTR_REMOVE_DELIMITER_DOC},
-	{"split", DelimitedStr_split, METH_O, DELIMITEDSTR_SPLIT_DOC},
+	{"split", (PyCFunction)DelimitedStr_split, METH_VARARGS | METH_KEYWORDS, DELIMITEDSTR_SPLIT_DOC},
 	{ NULL, NULL, 0, NULL }
 };
 
@@ -583,7 +581,6 @@ PyMODINIT_FUNC PyInit_delimitedstr(void)
 	PyModule_AddIntConstant(m, "DISCARD_DELIMITERS", DISCARD_DELIMITERS);
 	PyModule_AddIntConstant(m, "DISCARD_STRING", DISCARD_STRING);
 	PyModule_AddIntConstant(m, "DISCARD_TAIL", DISCARD_TAIL);
-	PyModule_AddIntConstant(m, "DELIMITER_WITH_STRING", DELIMITER_WITH_STRING);
 
 	Py_INCREF(&DelimitedStrType);
 	if (PyModule_AddObject(m, "DelimitedStr", (PyObject *)&DelimitedStrType) < 0) {

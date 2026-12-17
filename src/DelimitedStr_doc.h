@@ -7,11 +7,8 @@
 	"      different methods of parsing strings depending on different\n" \
 	"      rules.\n\n" \
 	"      Import with: from delimterstr import KEEP_DELIMITERS, ...\n\n"\
-	"               DelimitedStr.add('[',']',DELIMITER_WITH_STRING)\n" \
 	"               DelimitedStr.add('[',']',DISCARD_DELIMITERS)\n\n" \
-	"                  If DELIMTIER_WITH_STRING precedes DISCARD_DELIMITERS\n" \
-	"               then both can be used so that they both will split differently\n" \
-	"               'abc[def] abc [def]' will become [ 'abc[def]', 'abc', 'def' ]\n"
+    "               DelimitedStr.add('/*', '*/', DISCARD_STRING)\n\n"
 
 #define DELIMITEDSTR_CLASS_DOC \
 	"The class stores and utilizes the delimiters for splitting strings into\n" \
