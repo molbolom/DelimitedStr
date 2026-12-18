@@ -6,9 +6,11 @@
 	"      Each instance owns its own delimiters. So a programmer can use\n" \
 	"      different methods of parsing strings depending on different\n" \
 	"      rules.\n\n" \
-	"      Import with: from delimterstr import KEEP_DELIMITERS, ...\n\n"\
+	"      Import with: from delimterstr import DelimitedStr,KEEP_DELIMITERS, ...\n\n"\
 	"               DelimitedStr.add('[',']',DISCARD_DELIMITERS)\n\n" \
-    "               DelimitedStr.add('/*', '*/', DISCARD_STRING)\n\n"
+    "               DelimitedStr.add('/*', '*/', DISCARD_STRING)\n\n" \
+    "               DelimitedStr.add('#', '', DISCARD_STRING)\n\n"    \
+    "               DelimitedStr.add('(', ')', DELIMITERS_WITH_STRING)\n\n"
 
 #define DELIMITEDSTR_CLASS_DOC \
 	"The class stores and utilizes the delimiters for splitting strings into\n" \

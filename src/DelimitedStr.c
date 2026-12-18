@@ -306,6 +306,24 @@ static int resize_tmplist(int l)
  *
  */
 
+static int add_to_tmplist(const char *head, const char *tail)
+{
+     
+    if (tmplist.c >=tmplist.len)
+    {
+        int resize = resize_tmplist(8);
+        if (resize != 0)
+        {
+            return(1);
+        }
+    }
+
+    tmplist.item[tmplist.c].head = head;
+    tmplist.item[tmplist.c].tail = tail;
+    tmplist.c++;
+
+    return(0);
+}
 
 static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kwds)
 {
@@ -399,11 +417,6 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kw
                     PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters at \"%s\"\n", str);
                     return(NULL);
                 }
-                if (head < str) {       // No delimiters with strings.
-                    tail = str;
-                    break;
-                }
-                str += delms->item[x].headlen;                              //  Move to next read.
 
                 if (CAN_NEST(delms->item[x].flags))
                 {
@@ -427,6 +440,44 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kw
                         }
                     }
                 }
+
+                if (head < str) {       // No delimiters with strings.
+                    if (HAS_DELIMITERS_WITH_STRING(delms->item[x].flags)) {
+                        if(add_to_tmplist(head, str) || add_to_tmplist(str, str+delms->item[x].headlen) || add_to_tmplist(str+delms->item[x].headlen, tail)) {
+                            return(PyErr_NoMemory());
+                        }
+                        str = tail + delms->item[x].taillen;
+                        head = NULL;
+                        tail = NULL;
+                        break;
+                    }
+                    tail = str;
+                    break;
+                }
+                str += delms->item[x].headlen;                              //  Move to next read.
+
+//                if (CAN_NEST(delms->item[x].flags))
+//                {
+//                    const char *nesthead = str;
+//                    const char *nesttail = tail;
+//
+//                    while(1) {
+//
+//                        nesthead = strstr(nesthead+delms->item[x].headlen, delms->item[x].head);
+//
+//                        if ((nesthead ==NULL) || (nesthead > nesttail))
+//                        {
+//                            tail = nesttail;
+//                            break;
+//                        }
+//                        nesttail = strstr(nesttail+delms->item[x].taillen, delms->item[x].tail);
+//
+//                        if (nesttail == NULL) {
+//                            PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters at \"%s\"\n", str);
+//                            return(NULL);
+//                        }
+//                    }
+//                }
 
                 str = tail + delms->item[x].taillen;
 
@@ -475,18 +526,20 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kw
 
         }
 
-        if (tmplist.c >=tmplist.len)
-        {
-            int resize = resize_tmplist(8);
-            if (resize != 0)
-            {
-                return(PyErr_NoMemory());
-            }
-        }
-
-        tmplist.item[tmplist.c].head = head;
-        tmplist.item[tmplist.c].tail = tail;
-        tmplist.c++;
+        if(add_to_tmplist(head, tail))
+            return(PyErr_NoMemory());
+//        if (tmplist.c >=tmplist.len)
+//        {
+//            int resize = resize_tmplist(8);
+//            if (resize != 0)
+//            {
+//                return(PyErr_NoMemory());
+//            }
+//        }
+//
+//        tmplist.item[tmplist.c].head = head;
+//        tmplist.item[tmplist.c].tail = tail;
+//        tmplist.c++;
         head = NULL;
         tail = NULL;
     }
@@ -581,6 +634,7 @@ PyMODINIT_FUNC PyInit_delimitedstr(void)
 	PyModule_AddIntConstant(m, "DISCARD_DELIMITERS", DISCARD_DELIMITERS);
 	PyModule_AddIntConstant(m, "DISCARD_STRING", DISCARD_STRING);
 	PyModule_AddIntConstant(m, "DISCARD_TAIL", DISCARD_TAIL);
+    PyModule_AddIntConstant(m, "DELIMITERS_WITH_STRING", DELIMITERS_WITH_STRING);
 
 	Py_INCREF(&DelimitedStrType);
 	if (PyModule_AddObject(m, "DelimitedStr", (PyObject *)&DelimitedStrType) < 0) {

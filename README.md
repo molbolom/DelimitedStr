@@ -28,7 +28,6 @@
     split(string)              Convert string into a list.  
                                Strings without delimiters are returned as single elements in the list.  
 
-
 ### Example Usage
 
 ```
@@ -36,9 +35,11 @@ from delimitedstr import DelimitedStr, KEEP_DELIMITERS, DISCARD_DELIMITERS, DISC
 
 delm = DelimitedStr()                      # Each instance will have its own delimiters.
 
-delm.add("[", "]", DELIMITER_WITH_STRING)  # This must precede another delimiter
-                                           # which is the same, but used differently
-delm.add("[", "]", DISCARD_DELIMITER)      # The same delimiter, but after the DELIMITER_WITH_STRING
+delm.add("(", ")", DELIMITER_WITH_STRING)  # The purpose of this is if on something like 'alpha(1,2,3)' is 
+                                           # encountered, it will become '"alpha", "(", "1,2,3"' in the 
+                                           # string list split returns, and 'alpha()' will return 
+                                           # '"alpha", "(", ""'. It will throw an error if the delimiters 
+                                           # don't match and the string list will not be created.
 
 delm.add("\"", "\"")                       # flags default to 0.
 
@@ -52,6 +53,14 @@ s = "this is a test"
 
 A = delm.split(s)
 ```
+
+### Notes on the delimiters
+
+    The delimiters are stored in a predefined list which grows when needed. 
+    To save on allocations and code execution, removing an item doesn't remove
+    the space that was created. The purpose of `DelimitedStr.add()` is to 
+    overwrite the first empty item to the new delimiter. So if a delimiter is 
+    ever removed, then another `.add()` will overwrite that space. 
 
 ### How to install:
    
