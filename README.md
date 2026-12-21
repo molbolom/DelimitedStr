@@ -62,6 +62,10 @@ A = delm.split(s)
     overwrite the first empty item to the new delimiter. So if a delimiter is 
     ever removed, then another `.add()` will overwrite that space. 
 
+### Error handling:
+
+  * SyntaxError For errors with the delimiters.
+   
 ### How to install:
    
 Requires a c compiler and Python development headers.

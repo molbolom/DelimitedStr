@@ -20,3 +20,13 @@ Version 1.1.0 (12-16-2026)
 - Combined both DelimitedStr_split with str2list.
 - Added a default argument 'end' to DelimitedStr.split()
 
+Version 1.1.1 (12-16-2026)
+- Re-added DELIMITER_WITH_STRING flag for a different purpose.
+- Moved the tmplist writes to its own function.
+
+Version 1.2.1 (12-20-26)
+- Major rework.
+- Added ability to test for mismatched end delimiters.
+- Added more error traps for mismatched delimiters, and when delimiters are with strings.
+- Added ability to return an empty string when `end` is used and when no string exists before it.
+

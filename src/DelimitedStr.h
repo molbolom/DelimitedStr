@@ -56,5 +56,5 @@ struct TEMP_LIST {
 	struct STRING_LIST *item;
 };
 
-static int add_to_tmplist(const char *, const char *);
+static int add_to_tmplist(const char *, const char *, struct DELIMITERS *);
 static void clean_str2list(void);

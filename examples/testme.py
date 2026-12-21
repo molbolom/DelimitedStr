@@ -1,7 +1,7 @@
 
 
 from delimitedstr import DelimitedStr
-from delimitedstr import DISCARD_DELIMITERS, DISCARD_STRING, DELIMITER_WITH_STRING,DISCARD_TAIL
+from delimitedstr import DISCARD_DELIMITERS, DELIMITERS_WITH_STRING,DISCARD_STRING, DISCARD_TAIL
 
 print("DelimitedStr is a library for parsing strings into lists based on")
 print("the delimiters given to the program.")
@@ -30,42 +30,49 @@ print("""
 delm = DelimitedStr()
 
 delm.add("{", "}", DISCARD_DELIMITERS)
-delm.add("[", "]", DELIMITER_WITH_STRING | DISCARD_DELIMITERS)
-delm.add("\"", "\"")         # Defaults to KEEP_DELIMITERS
-delm.add("/*", "*/", DISCARD_STRING)
-delm.add("'", "'")
-delm.add("<", ">")
-delm.add("(", ")")
-delm.add("#", "")
-""")
-
-delm = DelimitedStr()
-
-delm.add("{", "}", DISCARD_DELIMITERS)
-delm.add("[", "]", DELIMITER_WITH_STRING)
 delm.add("[", "]", DISCARD_DELIMITERS)
 delm.add("\"", "\"")
 delm.add("/*", "*/", DISCARD_STRING)
 delm.add("s.", ";", DISCARD_TAIL)
 delm.add("'", "'")
 delm.add("<", ">")
-delm.add("(", ")")
+delm.add("(", ")", DELIMITERS_WITH_STRING | DISCARD_TAIL)
+
+delm.add("#", "")
+""")
+
+delm = DelimitedStr()
+
+delm.add("{", "}", DISCARD_DELIMITERS)
+delm.add("[", "]", DISCARD_DELIMITERS)
+delm.add("\"", "\"")
+delm.add("/*", "*/", DISCARD_STRING)
+delm.add("s.", ";", DISCARD_TAIL)
+delm.add("'", "'")
+delm.add("<", ">")
+delm.add("(", ")", DELIMITERS_WITH_STRING | DISCARD_TAIL)
+
 delm.add("#", "")
 
 A = ["This is a string without delimiters.",
      "This is[here is a delimiter with a string] a test with two similar [delimited strings].",
      "This string will show /*what happens when you use a comment block */ within a string",
      "Another{string with} different \"types of\" delimiters. abc[def] [geh]",
-     "And now a s.string to; show # what happens if the tail is null."]
+     "And now a s.string to; show # what happens if the tail is null.",
+     "this string [has a broken delimiter.",
+     "One (two three) four five(six, seven, eight) nine"]
 
 
 for s in A:
-    c = delm.split(s)
-
     print(s)
-    for item in c:
-        print(f"{item} | ", end = "")
-    print("\n")
+    try:
+        c = delm.split(s)
+        for item in c:
+            print(f"{item} | ", end = "")
+        print("\n")
+    except SyntaxError as e:
+        print(f"The string has a broken delimiter. {e}")
+
 
 
 

@@ -10,7 +10,13 @@
 	"               DelimitedStr.add('[',']',DISCARD_DELIMITERS)\n\n" \
     "               DelimitedStr.add('/*', '*/', DISCARD_STRING)\n\n" \
     "               DelimitedStr.add('#', '', DISCARD_STRING)\n\n"    \
-    "               DelimitedStr.add('(', ')', DELIMITERS_WITH_STRING)\n\n"
+    "               DelimitedStr.add('(', ')', DELIMITERS_WITH_STRING)\n\n" \
+    "\n\n" \
+    "      DELIMITERS_WITH_STRING will allow the ability for a delimiter\n\n" \
+    "      to be used with a string, such as `name(strings)`. This will return\n\n" \
+    "      list[i] == name\n\n" \
+    "      list[i+1] == '('\n\n" \
+    "      list[i+2] == strings or '' if empty\n\n"
 
 #define DELIMITEDSTR_CLASS_DOC \
 	"The class stores and utilizes the delimiters for splitting strings into\n" \
