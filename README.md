@@ -31,7 +31,7 @@
 ### Example Usage
 
 ```
-from delimitedstr import DelimitedStr, KEEP_DELIMITERS, DISCARD_DELIMITERS, DISCARD_STRING, DELIMITER_WITH_STRING
+from delimitedstr import DelimitedStr, KEEP_DELIMITERS, DISCARD_DELIMITERS, DISCARD_STRING, DELIMITERS_WITH_STRING
 
 delm = DelimitedStr()                      # Each instance will have its own delimiters.
 
