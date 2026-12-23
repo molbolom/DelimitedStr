@@ -29,4 +29,10 @@ Version 1.2.1 (12-20-26)
 - Added ability to test for mismatched end delimiters.
 - Added more error traps for mismatched delimiters, and when delimiters are with strings.
 - Added ability to return an empty string when `end` is used and when no string exists before it.
+# Additional  (12-20-26)
+- Added PyExc_ValueError to trap delimiters that are the same as end with split.
+- Changed PyExc_OverflowError to PyExc_TypeError when an integer wasn't passed to the function.
 
+Version 1.2.2 (12-23-26)
+- Added ability to escape delimiters within a delimited string. 
+- Minor changes.

@@ -74,7 +74,7 @@ static PyObject *DelimitedStr_remove_delimiter(PyObject *self, PyObject *pos)
 
 	struct STRING_DELIMITERS *delms = &((DelimitedStrObject *)self)->delms;
 	if (!PyLong_Check(pos) || PyBool_Check(pos)) {
-		PyErr_SetString(PyExc_TypeError, "remove_delimiter() requires an integer.");
+		PyErr_SetString(PyExc_TypeError, "remove() requires an integer.");
 		return(NULL);
 	}
 
@@ -157,7 +157,7 @@ static int write_delimiter(struct STRING_DELIMITERS *delms, int x, const char *h
  *
  */
 
-static PyObject *DelimitedStr_len(PyObject *self, PyObject *a)
+static PyObject *DelimitedStr_len(PyObject *self, PyObject *Py_UNUSED(ignored))
 {
 	struct STRING_DELIMITERS *delms = &((DelimitedStrObject *)self)->delms;
 	return(PyLong_FromLong(delms->len));
@@ -174,7 +174,7 @@ static PyObject *DelimitedStr_get(PyObject *self, PyObject *a)
 {
 	struct STRING_DELIMITERS *delms = &((DelimitedStrObject *)self)->delms;
 	if (!PyLong_Check(a) || PyBool_Check(a)) {
-		PyErr_SetString(PyExc_OverflowError, "Requires an integer.");
+		PyErr_SetString(PyExc_TypeError, "get() requires an integer.");
 		return(NULL);
 	}
 
@@ -363,7 +363,7 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kw
 
     if ((pend != NULL) && (pend != Py_None)) {
         if (!PyUnicode_Check(pend)) {
-            PyErr_SetString(PyExc_TypeError, "'end' must be a string.");
+            PyErr_SetString(PyExc_TypeError, "split(), 'end' must be a string.");
             return(NULL);
         }
 
@@ -376,9 +376,9 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kw
     const char *str = PyUnicode_AsUTF8(pstr);
     const char *errstr = str;
 
-    if (str == NULL) {
-        return(NULL);
-    }
+//    if (str == NULL) {
+//        return(NULL);
+//    }
 
 
     /*
@@ -387,10 +387,30 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kw
      *
      */
 
-
-
     if ((str == NULL) || (*str == 0))
         return(PyList_New(0));
+
+    if (spacerlen > 0) {
+        for (x=0;x<delms->len;x++) {
+            if (delms->item[x].head != NULL) {
+                if (strcmp(delms->item[x].head, spacer) == 0) {
+                    spacerlen = 0;
+                    break;
+                }
+            } 
+            if (delms->item[x].tail != NULL) {
+                if (strcmp(delms->item[x].tail, spacer) == 0) {
+                    spacerlen = 0;
+                    break;
+                }
+            }
+        }
+        if (!spacerlen) {
+            PyErr_Format(PyExc_ValueError, "'end = \"%s\"' cannot be the same as a delimiter at index %zd.", spacer, x);
+            return(NULL);
+        }
+
+    }
 
     const char *head = NULL;
 
@@ -438,7 +458,11 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kw
                     }
 
                     const char *nesttail = strstr(str+delms->item[x].headlen, delms->item[x].tail);
+                    while ((nesttail != NULL) && (*(nesttail-1) == '\\'))
+                        nesttail = strstr(nesttail+delms->item[x].taillen, delms->item[x].tail);
                     const char *nesthead = str;
+                        
+                    int nest= 0;
                     if (CAN_NEST(delms->item[x].flags)) {
                         
                         if (nesttail == NULL) {
@@ -446,22 +470,33 @@ static PyObject *DelimitedStr_split(PyObject *self, PyObject *args, PyObject *kw
                             PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters in '%s'\n", errstr);
                             return(NULL);
                         }
-
+                        
                         while(nesthead != NULL) {
                             nesthead = strstr(nesthead+delms->item[x].headlen, delms->item[x].head);
-
+                            while ((nesthead != NULL) && (*(nesthead -1) == '\\'))
+                                nesthead = strstr(nesthead+delms->item[x].headlen, delms->item[x].head);
                             if ((nesthead == NULL) || (nesthead > nesttail)) {
                                 nesthead = str;
                                 str = nesttail;
                                 break;
                             }
+                            nest++;
+
                             nesttail = strstr(nesttail+delms->item[x].taillen, delms->item[x].tail);
+                            while ((nesttail != NULL) && (*(nesttail-1) == '\\'))
+                                nesttail = strstr(nesttail+delms->item[x].taillen, delms->item[x].tail);
 
                             if (nesttail == NULL) {
-                                PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters in '%s'\n", errstr);
-                                return(NULL);
+                                break;
                             }
+                            nest--;
                         }
+
+                        if (nest > 0) {
+                            PyErr_Format(PyExc_SyntaxError, "Unmatched delimiters in '%s'\n", errstr);
+                            return(NULL);
+                        }
+
                     } else {
                         if (nesttail != NULL) {
                             nesthead = str;
