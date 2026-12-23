@@ -1,28 +1,12 @@
 Changelog for DelimitedStr
+
+Recent changes first.
+
 ------------------------------------------------------------------------------
 
-Version 1.0.1 (11-02-2026)
-- Written, tested, and uploaded to git.
-
-Version 1.0.2 (11-12-2026)
-- Changed the names of the methods.
-- .add_delimiter() => .add()
-- .remove_delimiter() => .remove()
-- .set_delimiter() => .set()
-- Added the ability to discard the tail with DISCARD_TAIL
-
-Version 1.0.3 (12-15-2026)
-- Added syntax error detection for missing delimiters.
-
-Version 1.1.0 (12-16-2026)
-- Major changes in this version.
-- Removed DELIMITER_WITH_STRING flag.
-- Combined both DelimitedStr_split with str2list.
-- Added a default argument 'end' to DelimitedStr.split()
-
-Version 1.1.1 (12-16-2026)
-- Re-added DELIMITER_WITH_STRING flag for a different purpose.
-- Moved the tmplist writes to its own function.
+Version 1.2.2 (12-23-26)
+- Added ability to escape delimiters within a delimited string. 
+- Minor changes.
 
 Version 1.2.1 (12-20-26)
 - Major rework.
@@ -33,6 +17,26 @@ Version 1.2.1 (12-20-26)
 - Added PyExc_ValueError to trap delimiters that are the same as end with split.
 - Changed PyExc_OverflowError to PyExc_TypeError when an integer wasn't passed to the function.
 
-Version 1.2.2 (12-23-26)
-- Added ability to escape delimiters within a delimited string. 
-- Minor changes.
+Version 1.1.1 (12-16-2026)
+- Re-added DELIMITER_WITH_STRING flag for a different purpose.
+- Moved the tmplist writes to its own function.
+
+Version 1.1.0 (12-16-2026)
+- Major changes in this version.
+- Removed DELIMITER_WITH_STRING flag.
+- Combined both DelimitedStr_split with str2list.
+- Added a default argument 'end' to DelimitedStr.split()
+
+Version 1.0.3 (12-15-2026)
+- Added syntax error detection for missing delimiters.
+
+Version 1.0.2 (11-12-2026)
+- Changed the names of the methods.
+- .add_delimiter() => .add()
+- .remove_delimiter() => .remove()
+- .set_delimiter() => .set()
+- Added the ability to discard the tail with DISCARD_TAIL
+
+Version 1.0.1 (11-02-2026)
+- Written, tested, and uploaded to git.
+
